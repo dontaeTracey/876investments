@@ -1,0 +1,4 @@
+robots 200 https://www.jamstockex.com/robots.txt
+trading 200 https://www.jamstockex.com/trading/
+gk 200 https://www.jamstockex.com/trading/instruments/?symbol=GK
+home 200 https://www.jamstockex.com/

@@ -1,0 +1,51 @@
+# Block all bots from accessing certain sensitive or unnecessary directories
+User-agent: *
+
+# WP Defender - Begin
+Disallow: /250615ffff8ec83d
+# WP Defender - End
+
+Disallow: /private/
+Disallow: /wp-staging/
+Disallow: /temp/
+Disallow: /cgi-bin/
+Disallow: /wp-admin/
+Disallow: /wp-includes/
+Disallow: /scripts/
+Disallow: /backup/
+Disallow: /wp-content/uploads/
+Disallow: /*.pdf$
+Disallow: /*.doc$
+Disallow: /*.xls$
+Disallow: /*.exe$
+Disallow: /*.zip$
+
+
+# Set a general crawl delay for all bots to prevent server overload
+Crawl-delay: 30
+# Specific rules for Googlebot
+User-agent: Googlebot
+Disallow: /private/
+Disallow: /temp/
+Crawl-delay: 30
+
+# Specific rules for Bingbot
+User-agent: Bingbot
+Disallow: /private/
+Disallow: /temp/
+Crawl-delay: 30
+
+# Block specific bad bots
+User-agent: BadBot
+Disallow: /
+
+
+# Prevent indexing of files with certain extensions
+User-agent: *
+
+Disallow: /*.exe$
+Disallow: /*.zip$
+
+# Allow all bots to access the public directory
+User-agent: *
+Allow: /public/
