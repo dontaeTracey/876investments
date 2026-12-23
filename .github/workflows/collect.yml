@@ -1,0 +1,36 @@
+name: collect-jse-prices
+
+on:
+  schedule:
+    - cron: '30 20 * * 1-5'   # 3:30pm Jamaica time, after the JSE posts end-of-day prices
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['scripts/collect.mjs', 'scripts/parse.mjs', 'config/tracked.json']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/collect.mjs
+      - name: Commit data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet && echo "no changes" && exit 0
+          git commit -m "data: JSE end-of-day $(date -u +%F)"
+          git pull --rebase
+          git push

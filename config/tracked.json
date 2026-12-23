@@ -1,0 +1,19 @@
+[
+  { "symbol": "CCC", "id": 37 },
+  { "symbol": "CAR", "id": 39 },
+  { "symbol": "ECL", "id": 1600016 },
+  { "symbol": "GENAC", "id": 258 },
+  { "symbol": "GK", "id": 55 },
+  { "symbol": "JBG", "id": 65 },
+  { "symbol": "JSE", "id": 276 },
+  { "symbol": "JMMBGL", "id": 319 },
+  { "symbol": "KW", "id": 91 },
+  { "symbol": "LASD", "id": 99 },
+  { "symbol": "LASM", "id": 103 },
+  { "symbol": "NCBFG", "id": 1600012 },
+  { "symbol": "SJ", "id": 297 },
+  { "symbol": "SEP", "id": 137 },
+  { "symbol": "SVL", "id": 139 },
+  { "symbol": "TJH", "id": 1600100 },
+  { "symbol": "WISYNCO", "id": 1600033 }
+]
