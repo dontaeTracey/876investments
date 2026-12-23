@@ -16,14 +16,21 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const readJSON = async (f, fallback) => { try { return JSON.parse(await fs.readFile(f, 'utf8')); } catch { return fallback; } };
 const writeJSON = (f, v) => fs.writeFile(f, JSON.stringify(v, null, 1) + '\n');
 
-async function fetchPage(id, tries = 3) {
+// Fetch and parse one page, retrying with growing waits if the site returns an error or a page without price data.
+async function fetchParsed(id, log, tries = 3) {
   for (let a = 1; a <= tries; a++) {
     try {
-      const res = await fetch(BASE + id, { headers: { 'User-Agent': UA, Accept: 'text/html' }, signal: AbortSignal.timeout(45_000) });
-      if (res.ok) return await res.text();
-      console.warn(`  HTTP ${res.status} (attempt ${a})`);
-    } catch (e) { console.warn(`  ${e.message} (attempt ${a})`); }
-    if (a < tries) await sleep(DELAY_MS);
+      const res = await fetch(BASE + id, { headers: { 'User-Agent': UA, Accept: 'text/html,application/xhtml+xml', 'Accept-Language': 'en' }, signal: AbortSignal.timeout(45_000) });
+      const html = await res.text();
+      const title = (html.match(/<title>([^<]*)<\/title>/i) || [])[1]?.trim().slice(0, 80) || '';
+      log.push({ attempt: a, status: res.status, bytes: html.length, title });
+      if (res.ok) {
+        const parsed = parseInstrumentPage(html);
+        if (parsed.candles.length) return parsed;
+        console.warn(`  HTTP ${res.status}, ${html.length} bytes, no price data ("${title}") attempt ${a}`);
+      } else console.warn(`  HTTP ${res.status} ("${title}") attempt ${a}`);
+    } catch (e) { log.push({ attempt: a, error: e.message }); console.warn(`  ${e.message} (attempt ${a})`); }
+    if (a < tries) await sleep(DELAY_MS * (a + 1));
   }
   return null;
 }
@@ -59,14 +66,15 @@ async function main() {
   const args = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map((s) => s.trim().split(/\s+/)));
   const tracked = args.file ? [{ symbol: args.symbol, id: +args.id }] : await readJSON(path.join(ROOT, 'config/tracked.json'), []);
   let ok = 0, instrumentsSaved = false;
+  const runLog = [];
 
   for (const [i, { symbol, id }] of tracked.entries()) {
     if (i > 0 && !args.file) await sleep(DELAY_MS);
     console.log(`${symbol} (${id})`);
-    const html = args.file ? await fs.readFile(args.file, 'utf8') : await fetchPage(id);
-    if (!html) { console.warn('  skipped'); continue; }
-    const parsed = parseInstrumentPage(html);
-    if (!parsed.candles.length) { console.warn('  no price history found on page'); continue; }
+    const attempts = [];
+    const parsed = args.file ? parseInstrumentPage(await fs.readFile(args.file, 'utf8')) : await fetchParsed(id, attempts);
+    runLog.push({ symbol, id, ok: !!parsed?.candles.length, attempts });
+    if (!parsed?.candles.length) { console.warn('  skipped'); continue; }
     const d = await save(symbol, id, parsed);
     console.log(`  ${d.candles.length} days, last ${d.candles.at(-1).t} close ${d.candles.at(-1).c}`);
     if (!instrumentsSaved && parsed.instruments.length) {
@@ -82,6 +90,7 @@ async function main() {
   for (const f of files) quotes.push(quoteOf(await readJSON(path.join(PRICES, f))));
   quotes.sort((a, b) => a.symbol.localeCompare(b.symbol));
   await writeJSON(path.join(DATA, 'quotes.json'), { updated: new Date().toISOString(), source: 'jamstockex.com', quotes });
+  if (!args.file) await writeJSON(path.join(DATA, 'collect-log.json'), { run: new Date().toISOString(), ok, total: tracked.length, results: runLog });
   console.log(`done: ${ok}/${tracked.length} updated`);
   if (!args.file && ok === 0) process.exit(1);
 }
